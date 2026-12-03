@@ -1,0 +1,390 @@
+:root {
+    --primary: #3498db;
+    --primary-dark: #2980b9;
+    --bg: #f8f9fa;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --header-height: 70px;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url(/fonts/Inter.ttf);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ====== ХЕДЕР ====== */
+.header {
+    background: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: var(--header-height);
+}
+
+.header-content {
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.nav {
+    display: flex;
+    gap: 2rem;
+}
+
+.nav-link {
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.nav-link:hover {
+    background: #f0f0f0;
+    color: var(--primary);
+}
+
+.nav-link.active {
+    color: var(--primary);
+    background: #e8f4f8;
+}
+
+.nav-link.active::after {
+    content: '';
+    position: absolute;
+    bottom: -0.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 3px;
+    background: var(--primary);
+    border-radius: 2px;
+}
+
+/* ====== ОСНОВНОЙ КОНТЕЙНЕР ====== */
+.main-wrapper {
+    max-width: 1800px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 2rem;
+    display: flex;
+    gap: 2rem;
+    flex: 1;
+}
+
+/* ====== КОНВЕРТЕР (левая колонка) ====== */
+.container {
+    width: 450px;
+    min-width: 350px;
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    align-self: flex-start;
+}
+
+h2 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+    font-size: 1.5rem;
+}
+
+label {
+    display: block;
+    margin-top: 1.25rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+textarea, select, input {
+    width: 100%;
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.2s;
+}
+
+textarea:focus, select:focus, input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+textarea {
+    height: 100px;
+    resize: vertical;
+    font-family: monospace;
+}
+
+button {
+    margin-top: 1.5rem;
+    width: 100%;
+    padding: 1rem;
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background-color: var(--primary-dark);
+}
+
+button:disabled {
+    background-color: #95a5a6;
+    cursor: not-allowed;
+}
+
+.result {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    background: #e8f4f8;
+    border-radius: 6px;
+    border-left: 4px solid var(--primary);
+    display: none;
+}
+
+.download-btn {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 0.75rem 1.5rem;
+    background-color: #27ae60;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 600;
+    width: 100%;
+    text-align: center;
+    transition: background 0.2s;
+}
+
+.download-btn:hover {
+    background-color: #219653;
+}
+
+.error {
+    color: #e74c3c;
+    font-weight: 600;
+    margin-top: 1rem;
+    display: none;
+}
+
+.info {
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 0.25rem;
+}
+
+.loading {
+    display: none;
+    margin-top: 1.5rem;
+    text-align: center;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.spinner {
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid var(--primary);
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+    margin: 1rem auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ====== ПРОСМОТРЩИК (правая колонка) ====== */
+.main-content {
+    flex: 1;
+    min-width: 500px;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.upload-area {
+    border: 3px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 1rem;
+    cursor: pointer;
+    margin-bottom: 1.5rem;
+    transition: all 0.2s;
+    background: #f1f5f9;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.upload-area:hover {
+    border-color: var(--primary);
+    background: #e0f2fe;
+}
+
+.upload-area.dragover {
+    border-color: var(--primary);
+    background: #bae6fd;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+}
+
+.stat-card {
+    background: var(--card);
+    padding: 1.25rem;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    text-align: center;
+    border: 1px solid #e2e8f0;
+}
+
+.stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-top: 0.25rem;
+}
+
+.map-container {
+    flex: 1;
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    overflow: hidden;
+    position: relative;
+    min-height: 500px;
+    margin-bottom: 1.5rem;
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Скрываем флаг в attribution Leaflet */
+.leaflet-attribution-flag {
+    display: none !important;
+}
+
+.leaflet-control-attribution svg {
+    display: none !important;
+}
+
+/* ====== АДАПТИВНОСТЬ ====== */
+@media (max-width: 1200px) {
+    .main-wrapper {
+        flex-direction: column;
+        padding: 1rem;
+    }
+    
+    .container {
+        width: 100%;
+        min-width: 100%;
+    }
+    
+    .main-content {
+        min-width: 100%;
+        min-height: 70vh;
+    }
+}
+
+@media (max-width: 768px) {
+    .header-content {
+        padding: 0 1rem;
+    }
+    
+    .logo {
+        font-size: 1.25rem;
+    }
+    
+    .nav {
+        gap: 1rem;
+    }
+    
+    .nav-link {
+        font-size: 0.9rem;
+        padding: 0.4rem 0.8rem;
+    }
+    
+    .main-wrapper {
+        padding: 1rem;
+        gap: 1rem;
+    }
+    
+    .container, .main-content {
+        padding: 1.5rem;
+    }
+    
+    h2 {
+        font-size: 1.25rem;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .map-container {
+        min-height: 400px;
+    }
+}

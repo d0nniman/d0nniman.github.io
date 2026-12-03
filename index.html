@@ -3,64 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Конвертер маршрутов в GPX (по дорогам)</title>
-    <link rel="stylesheet" href="/css/index.css">
-    <link rel="stylesheet" href="/css/sidebar.css">
+    <title>GPX Конвертер и Просмотрщик</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/gpx.css" />
+    <!-- Наши стили -->
+    <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-
-    <div class="sidebar">
-        <div class="sidebar-inner">
-            <h2 class="sidebar-name">Меню сайта</h2>
-            <ul>
-                <a href="/index.html"><li>GPX конвертер</li></a>
-                <a href="/gpx-viewer.html"><li>Обозреватель треков</li></a>
-                <!-- <a href="/chat.html"><li>Просто чат</li></a> -->
-            </ul>
+    <!-- Хедер -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">🗺️ MapTools</div>
+            <nav class="nav">
+                <a href="#converter" class="nav-link active">Конвертер GPX</a>
+                <a href="#paintings" class="nav-link">Картины нефтью</a>
+            </nav>
         </div>
-    </div>
+    </header>
 
-    <div class="container">
-        <div class="content-header">
+    <!-- Основной контейнер -->
+    <main class="main-wrapper">
+        <!-- Левая колонка: Конвертер -->
+        <div class="container" id="converter">
             <h2>🗺️ Конвертер Google/Yandex Maps в GPX</h2>
-            <!--<p>Построение маршрута по реальным дорогам</p>-->
+
+            <label for="urlInput">Ссылка на маршрут:</label>
+            <textarea id="urlInput" placeholder="Вставьте ссылку Яндекс.Карт, Google Maps и т.д."></textarea>
+            <div class="info">Поддерживаются ссылки с координатами формата широта, долгота</div>
+
+            <label for="travelMode">Метод передвижения:</label>
+            <select id="travelMode">
+                <option value="foot">🚶 На своих двоих</option>
+                <option value="bike">🚴 На велосипеде</option>
+                <option value="car" selected>🚗 На автомобиле</option>
+            </select>
+
+            <label for="timeInterval">Временной интервал между точками (секунды):</label>
+            <input type="number" id="timeInterval" value="10" min="1" max="300">
+            <div class="info">Чем меньше значение, тем больше точек будет в треке</div>
+
+            <button id="convertBtn">Конвертировать в GPX</button>
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <div id="loadingText">Строю маршрут по дорогам...</div>
+            </div>
+
+            <div id="errorMsg" class="error"></div>
+            <div id="warningBox" class="error" style="color: #f39c12; display: none;"></div>
+
+            <div id="resultBox" class="result">
+                <strong>✅ Успешно!</strong><br>
+                Найдено опорных точек: <span id="waypointCount">0</span><br>
+                Сгенерировано точек трека: <span id="trackPointCount">0</span><br>
+                Общая дистанция: <span id="totalDistance">0</span> км
+                <a id="downloadLink" class="download-btn" href="#" download="route.gpx">⬇️ Скачать GPX файл</a>
+            </div>
         </div>
 
-        <label for="urlInput">Ссылка на маршрут:</label>
-        <textarea id="urlInput" placeholder="https://www.google.com/maps/dir/56.870239,53.0001673/56.8983742,53.0454859/... или https://yandex.ru/maps/?rtext=~56.87..."></textarea>
-        <div class="info">Поддерживаются ссылки с координатами формата широта, долгота</div>
+        <!-- Правая колонка: Просмотрщик -->
+        <div class="main-content" id="viewer">
+            <div class="content-header">
+                <h2>🗺️ Обозреватель GPX треков</h2>
+                <div id="dropZone" class="upload-area">
+                    📂 Перетащите GPX файл или нажмите для выбора
+                    <input type="file" id="fileInput" accept=".gpx" style="display: none;">
+                </div>
+            </div>
 
-        <label for="travelMode">Метод передвижения:</label>
-        <select id="travelMode">
-            <option value="foot">🚶 На своих двоих</option>
-            <option value="bike">🚴 На велосипеде</option>
-            <option value="car" selected>🚗 На автомобиле</option>
-        </select>
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
 
-        <label for="timeInterval">Временной интервал между точками (секунды):</label>
-        <input type="number" id="timeInterval" value="10" min="1" max="3600">
-        <div class="info">Чем меньше значение, тем больше точек будет в треке</div>
-
-        <button onclick="convertToGPX()" id="convertBtn">Конвертировать в GPX</button>
-
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <div>Строю маршрут по дорогам...</div>
+            <div id="statsPanel" class="stats-grid hidden">
+                <div class="stat-card">
+                    <div class="stat-value" id="statDist">0</div>
+                    <div class="stat-label">Дистанция (км)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statPoints">0</div>
+                    <div class="stat-label">Точек в треке</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTime">0:00</div>
+                    <div class="stat-label">Время в пути</div>
+                </div>
+            </div>
         </div>
+    </main>
 
-        <div id="errorMsg" class="error"></div>
-
-        <div id="resultBox" class="result">
-            <strong>✅ Успешно!</strong><br>
-            Найдено опорных точек: <span id="waypointCount">0</span><br>
-            Сгенерировано точек трека: <span id="trackPointCount">0</span><br>
-            Общая дистанция: <span id="totalDistance">0</span> км<br>
-            <a id="downloadLink" class="download-btn" download="route.gpx">⬇️ Скачать GPX файл</a>
-        </div>
-        <div id="warningBox" class="warning" style="max-width: 800px; margin: 1rem auto; padding: 0 1rem;"></div>
-    </div>
-
-    <script src="/js/gpx-converter.js"></script>
-
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/gpx.min.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>
