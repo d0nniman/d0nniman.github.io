@@ -50,6 +50,17 @@ function clearWarnings() {
     }
 }
 
+// --- Проверка валидности ссылки ---
+function isValidMapUrl(url) {
+    const lowerUrl = url.toLowerCase();
+    return (
+        lowerUrl.includes('yandex.ru/maps') ||
+        lowerUrl.includes('yandex.com/maps') ||
+        lowerUrl.includes('google.com/maps') ||
+        lowerUrl.includes('goo.gl/maps')
+    );
+}
+
 // --- Парсинг координат из URL ---
 function extractCoordinates(url) {
     const decodedUrl = decodeURIComponent(url);
@@ -114,6 +125,9 @@ async function getRoute(points, profile) {
         clearTimeout(timeoutId);
         
         if (!response.ok) {
+            if (response.status === 400) {
+                throw new Error('Маршрут слишком длинный для выбранного метода передвижения. Попробуйте другой метод.');
+            }
             throw new Error(`Сервер маршрутизации вернул ошибку: ${response.status}`);
         }
         
@@ -232,8 +246,14 @@ async function convertToGPX() {
 
     try {
         if (!url) throw new Error('Пожалуйста, вставьте ссылку');
+        
+        // НОВАЯ ПРОВЕРКА: только Яндекс или Google карты
+        if (!isValidMapUrl(url)) {
+            throw new Error('Это не Яндекс.Карты или Google Maps. Идешь наЙуХ)');
+        }
+
         const waypoints = extractCoordinates(url);
-        if (waypoints.length < 2) throw new Error('Не удалось найти минимум 2 пары координат в ссылке');
+        if (waypoints.length < 2) throw new Error('Не удалось найти минимум 2 пары координат в ссылке.');
 
         setText('loadingText', `1/2. Строю маршрут ${PROFILE_DESCRIPTIONS[mode]}...`);
         const route = await getRoute(waypoints, mode);
@@ -314,6 +334,9 @@ function loadGPXDirect(gpxText) {
     const blob = new Blob([gpxText], { type: 'application/gpx+xml' });
     const url = URL.createObjectURL(blob);
 
+    // Прозрачная SVG-заглушка, чтобы убрать ошибку 404 для pin-icon-wpt.png
+    const transparentIcon = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>';
+
     currentGpxLayer = new L.GPX(url, {
         async: true,
         marker_options: {
@@ -322,6 +345,11 @@ function loadGPXDirect(gpxText) {
             shadowUrl: '',
             iconSize: [12, 12],
             iconAnchor: [6, 6]
+        },
+        waypoint_options: {
+            iconUrl: transparentIcon,
+            iconSize: [1, 1],
+            iconAnchor: [0, 0]
         },
         polyline_options: {
             color: '#3498db',
@@ -387,17 +415,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.files.length) handleFile(e.target.files[0]);
     });
 
-    // === ИСПРАВЛЕННАЯ НАВИГАЦИЯ ===
+    // Навигация по якорям
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
             const href = link.getAttribute('href');
-            
-            // Если ссылка не является якорем (не начинается с #), 
-            // мы НЕ вызываем e.preventDefault() и позволяем браузеру перейти по ней обычно
             if (!href || !href.startsWith('#')) {
                 return; 
             }
-            
             e.preventDefault();
             const target = document.querySelector(href);
             if (target) {
