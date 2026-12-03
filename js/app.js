@@ -5,7 +5,6 @@
 const SPEEDS = { foot: 1.4, bike: 4.2, car: 16.7 };
 
 // Официальные бесплатные эндпоинты OSM Routing (Германия)
-// Они гарантированно используют разные графы дорог для разных видов транспорта
 const OSM_ROUTING_URLS = {
     foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/',
     bike: 'https://routing.openstreetmap.de/routed-bike/route/v1/bike/',
@@ -105,7 +104,6 @@ async function getRoute(points, profile) {
     if (points.length < 2) throw new Error('Нужно минимум 2 точки для построения маршрута');
     
     const baseUrl = OSM_ROUTING_URLS[profile] || OSM_ROUTING_URLS.car;
-    // API требует формат: lon,lat;lon,lat
     const coordinates = points.map(p => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
     const url = `${baseUrl}${coordinates}?overview=full&geometries=geojson&alternatives=false`;
 
@@ -127,7 +125,7 @@ async function getRoute(points, profile) {
         
         return {
             geometry: data.routes[0].geometry,
-            distance: data.routes[0].distance // расстояние в метрах
+            distance: data.routes[0].distance
         };
     } catch (error) {
         if (error.name === 'AbortError') {
@@ -143,7 +141,6 @@ function interpolateRoute(routeGeometry, timeInterval, speed, reportedDistance) 
     const trackPoints = [];
     const startTime = new Date();
     
-    // Используем точную дистанцию от API, если она есть
     const totalDistance = reportedDistance || coordinates.reduce((sum, coord, i) => {
         if (i === 0) return 0;
         return sum + haversineDistance(
@@ -334,7 +331,7 @@ function loadGPXDirect(gpxText) {
         }
     }).on('loaded', function(e) {
         map.fitBounds(e.target.getBounds());
-        URL.revokeObjectURL(url); // Освобождаем память
+        URL.revokeObjectURL(url);
     }).addTo(map);
 
     document.getElementById('statDist').textContent = (totalDist / 1000).toFixed(2);
@@ -390,11 +387,19 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.files.length) handleFile(e.target.files[0]);
     });
 
-    // Навигация по якорям
-    document.querySelectorAll('.nav-link[href^="#"]').forEach(link => {
+    // === ИСПРАВЛЕННАЯ НАВИГАЦИЯ ===
+    document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
+            const href = link.getAttribute('href');
+            
+            // Если ссылка не является якорем (не начинается с #), 
+            // мы НЕ вызываем e.preventDefault() и позволяем браузеру перейти по ней обычно
+            if (!href || !href.startsWith('#')) {
+                return; 
+            }
+            
             e.preventDefault();
-            const target = document.querySelector(link.getAttribute('href'));
+            const target = document.querySelector(href);
             if (target) {
                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
