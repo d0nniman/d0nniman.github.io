@@ -4,7 +4,6 @@
 
 const SPEEDS = { foot: 1.4, bike: 4.2, car: 16.7 };
 
-// Официальные бесплатные эндпоинты OSM Routing (Германия)
 const OSM_ROUTING_URLS = {
     foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/',
     bike: 'https://routing.openstreetmap.de/routed-bike/route/v1/bike/',
@@ -20,6 +19,8 @@ const PROFILE_DESCRIPTIONS = {
 let warnings = [];
 let currentGpxLayer = null;
 let map = null;
+let rageTimeout = null; // Для очистки таймера пасхалки
+let glitchInterval = null; // Для очистки интервала глитчей
 
 // --- Утилиты ---
 function setText(id, text) {
@@ -67,7 +68,6 @@ function extractCoordinates(url) {
     const points = [];
     const seen = new Set();
 
-    // 1. Приоритетный парсинг для Яндекс.Карт (параметр rtext)
     const rtextMatch = decodedUrl.match(/[?&]rtext=([^&]+)/);
     if (rtextMatch) {
         const rtextValue = rtextMatch[1];
@@ -93,7 +93,6 @@ function extractCoordinates(url) {
         }
     }
 
-    // 2. Fallback: общий парсинг координат
     const regex = /(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/g;
     const matches = [...decodedUrl.matchAll(regex)];
     for (const match of matches) {
@@ -229,6 +228,20 @@ function generateGPX(trackPoints, mode, interval) {
 
 // --- Главная функция конвертации ---
 async function convertToGPX() {
+    // Сброс предыдущих состояний и таймеров пасхалки
+    if (rageTimeout) {
+        clearTimeout(rageTimeout);
+        rageTimeout = null;
+    }
+    if (glitchInterval) {
+        clearInterval(glitchInterval);
+        glitchInterval = null;
+    }
+    const existingOverlay = document.querySelector('.rage-overlay');
+    if (existingOverlay) {
+        existingOverlay.remove();
+    }
+
     clearWarnings();
     const url = document.getElementById('urlInput').value.trim();
     const mode = document.getElementById('travelMode').value;
@@ -247,9 +260,8 @@ async function convertToGPX() {
     try {
         if (!url) throw new Error('Пожалуйста, вставьте ссылку');
         
-        // НОВАЯ ПРОВЕРКА: только Яндекс или Google карты
         if (!isValidMapUrl(url)) {
-            throw new Error('Это не Яндекс.Карты или Google Maps. Идешь наЙуХ)');
+            throw new Error('Это не Яндекс.Карты или Google Maps. Думал меня наебать? Ты, засранец вонючий? Ну, иди сюда, я тебя сам наебу, ублюдок, ЮЗВЕРЬ чертов, будь ты проклят!');
         }
 
         const waypoints = extractCoordinates(url);
@@ -275,13 +287,69 @@ async function convertToGPX() {
         resultBox.style.display = 'block';
         showWarnings();
 
-        // Автоматическая отрисовка на карте
         loadGPXDirect(gpx);
 
     } catch (error) {
         console.error('Critical error:', error);
-        errorDiv.textContent = `❌ ${error.message}`;
-        errorDiv.style.display = 'block';
+        
+        // === ЛОГИКА ПАСХАЛКИ ===
+        if (error.message.includes('Думал меня наебать')) {
+            
+            // 1. СРАЗУ показываем текстовую ошибку в блоке конвертера
+            errorDiv.textContent = `❌ ${error.message}`;
+            errorDiv.style.display = 'block';
+
+            // 2. Через 2 секунды показываем полноэкранную пасхалку с глитчами
+            rageTimeout = setTimeout(() => {
+                const overlay = document.createElement('div');
+                overlay.className = 'rage-overlay';
+                
+                const horrorImageUrl = '/images/Screenshot 2026-12-03 142939.png'; 
+
+                overlay.innerHTML = `
+                    <img src="${horrorImageUrl}" alt="Horror" onerror="this.style.display='none'">
+                `;
+
+                document.body.appendChild(overlay);
+                const img = overlay.querySelector('img');
+
+                // Мощная вибрация при появлении (для мобильных)
+                if (navigator.vibrate) {
+                    navigator.vibrate([500, 200, 500, 200, 1000]);
+                }
+
+                // === ХАОТИЧНЫЙ JS-ГЛИТЧ ===
+                // Каждые 80мс применяем случайные трансформации
+                glitchInterval = setInterval(() => {
+                    const randomScale = 0.4 + Math.random() * 1.8; // От 0.4x до 2.2x
+                    const randomRotate = Math.floor(Math.random() * 360) - 180; // От -180 до 180 градусов
+                    const randomSkewX = Math.floor(Math.random() * 60) - 30; // Искажение по X
+                    const randomSkewY = Math.floor(Math.random() * 60) - 30; // Искажение по Y
+                    const isInverted = Math.random() > 0.6 ? 'invert(1) contrast(200%)' : 'none'; // Случайная инверсия цветов
+                    
+                    img.style.transform = `scale(${randomScale}) rotate(${randomRotate}deg) skew(${randomSkewX}deg, ${randomSkewY}deg)`;
+                    img.style.filter = isInverted;
+                }, 80);
+
+                // Закрытие по клику в любом месте
+                overlay.addEventListener('click', () => {
+                    if (glitchInterval) {
+                        clearInterval(glitchInterval);
+                        glitchInterval = null;
+                    }
+                    overlay.remove();
+                    // Сброс ошибки, чтобы можно было попробовать снова
+                    errorDiv.style.display = 'none';
+                    errorDiv.textContent = '';
+                });
+
+            }, 4000);
+
+        } else {
+            // Обычное отображение ошибки
+            errorDiv.textContent = `❌ ${error.message}`;
+            errorDiv.style.display = 'block';
+        }
     } finally {
         loading.style.display = 'none';
         btn.disabled = false;
@@ -334,7 +402,6 @@ function loadGPXDirect(gpxText) {
     const blob = new Blob([gpxText], { type: 'application/gpx+xml' });
     const url = URL.createObjectURL(blob);
 
-    // Прозрачная SVG-заглушка, чтобы убрать ошибку 404 для pin-icon-wpt.png
     const transparentIcon = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>';
 
     currentGpxLayer = new L.GPX(url, {
@@ -415,7 +482,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.files.length) handleFile(e.target.files[0]);
     });
 
-    // Навигация по якорям
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
             const href = link.getAttribute('href');

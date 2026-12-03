@@ -388,3 +388,38 @@ button:disabled {
         min-height: 400px;
     }
 }
+
+/* ====== EASTER EGG: ПОЛНОЭКРАННЫЙ ГЛИТЧ ====== */
+.rage-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #000000;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.rage-overlay img {
+    width: 100%;
+    max-width: 1800px; /* Не шире страницы */
+    height: 100vh;
+    object-fit: cover; /* Заполняет весь экран */
+    /* Базовая анимация тряски, которую JS будет усиливать */
+    animation: base-shake 0.05s infinite; 
+    transform-origin: center center;
+    will-change: transform, filter;
+}
+
+@keyframes base-shake {
+    0% { transform: translate(2px, 1px); }
+    25% { transform: translate(-2px, -2px); }
+    50% { transform: translate(3px, -1px); }
+    75% { transform: translate(-3px, 2px); }
+    100% { transform: translate(1px, -2px); }
+}
